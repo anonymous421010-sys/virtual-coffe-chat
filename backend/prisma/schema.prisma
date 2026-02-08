@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Better Auth base models
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Better Auth relations
+  sessions      Session[]
+  accounts      Account[]
+
+  // Virtual Coffee Chat fields
+  role          String?   // e.g., "student", "professional", "mentor"
+  field         String?   // e.g., "Software Engineering", "Data Science"
+  experience    String?   // e.g., "beginner", "intermediate", "expert"
+  bio           String?
+  linkedInUrl   String?
+  expertise     String?   // Comma-separated or JSON string of expertise areas
+
+  // Virtual Coffee Chat relations
+  hostedSessions     CoffeeSession[]      @relation("SessionHost")
+  participantRecords SessionParticipant[]
+  sentFeedback       SessionFeedback[]    @relation("FeedbackSender")
+  receivedFeedback   SessionFeedback[]    @relation("FeedbackReceiver")
+  notifications      Notification[]
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// Virtual Coffee Chat models
+model CoffeeSession {
+  id               String   @id @default(cuid())
+  topic            String
+  description      String
+  field            String   // e.g., "Software Engineering", "Product Management"
+  targetLevel      String   // e.g., "beginner", "intermediate", "advanced", "all"
+  maxParticipants  Int
+  date             String   // ISO date string
+  time             String   // Time string, e.g., "14:00"
+  duration         Int      // Duration in minutes
+  recurring        Boolean  @default(false)
+  isFree           Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  // Relations
+  hostId           String
+  host             User                 @relation("SessionHost", fields: [hostId], references: [id], onDelete: Cascade)
+  participants     SessionParticipant[]
+  feedback         SessionFeedback[]
+}
+
+model SessionParticipant {
+  id        String   @id @default(cuid())
+  status    String   // "pending", "approved", "rejected", "joined", "completed"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  sessionId String
+  session   CoffeeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+}
+
+model SessionFeedback {
+  id        String   @id @default(cuid())
+  rating    Int      // 1-5 rating
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  sessionId String
+  session   CoffeeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  fromId    String
+  from      User          @relation("FeedbackSender", fields: [fromId], references: [id], onDelete: Cascade)
+  toId      String
+  to        User          @relation("FeedbackReceiver", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, fromId, toId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  type      String   // e.g., "session_reminder", "join_request", "session_approved"
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  userId    String
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
