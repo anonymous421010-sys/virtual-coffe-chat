@@ -3,6 +3,10 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import "./env";
 import { sampleRouter } from "./routes/sample";
+import { usersRouter } from "./routes/users";
+import { coffeeSessionsRouter } from "./routes/coffee-sessions";
+import { feedbackRouter } from "./routes/feedback";
+import { notificationsRouter } from "./routes/notifications";
 import { logger } from "hono/logger";
 import { auth } from "./auth";
 
@@ -55,6 +59,10 @@ app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 // Routes
 app.route("/api/sample", sampleRouter);
+app.route("/api/users", usersRouter);
+app.route("/api/coffee-sessions", coffeeSessionsRouter);
+app.route("/api/feedback", feedbackRouter);
+app.route("/api/notifications", notificationsRouter);
 
 const port = Number(process.env.PORT) || 3000;
 
